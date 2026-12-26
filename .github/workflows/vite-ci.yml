@@ -23,3 +23,24 @@ jobs:
           context: ./vote
           push: true
           tags: dockercicd.azurecr.io/vote:${{ github.sha }}
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - run: |
+          az container create --resource-group rg-cicd-learn --name vote-app \
+            --image dockercicd.azurecr.io/vote:${{ github.sha }} \
+            --registry-login-server dockercicd.azurecr.io \
+            --registry-username ${{ secrets.ACR_USERNAME }} \
+            --registry-password ${{ secrets.ACR_PASSWORD }} \
+            --os-type Linux --cpu 1 --memory 1 --ports 80 \
+            --ip-address Public --dns-name-label vote-rigsutra
